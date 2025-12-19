@@ -314,5 +314,31 @@
         "name": "Custom Effects"
       }
     ]
+  },
+  {
+    "name": "Three.js Materials",
+    "htmlName": "threejs-materials",
+    "examples": [
+      {
+        "htmlId": "setup",
+        "name": "Accessing Three.js Materials"
+      },
+      {
+        "htmlId": "basicMaterialAccess",
+        "name": "Basic Material Access"
+      },
+      {
+        "htmlId": "materialTypes",
+        "name": "Switching Material Types"
+      },
+      {
+        "htmlId": "customProperties",
+        "name": "Custom Material Properties"
+      },
+      {
+        "htmlId": "shaderMaterials",
+        "name": "Custom Shader Materials"
+      }
+    ]
   }
 ]

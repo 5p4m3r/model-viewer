@@ -1,0 +1,734 @@
+<!--
+/*
+ * Copyright 2020 Google Inc. All Rights Reserved.
+ * Licensed under the Apache License, Version 2.0 (the 'License');
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an 'AS IS' BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+-->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>&lt;model-viewer&gt; Three.js Materials Examples</title>
+  <meta charset="utf-8">
+  <meta name="description" content="&lt;model-viewer&gt; three.js materials examples">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link type="text/css" href="../../styles/examples.css" rel="stylesheet" />
+  <link type="text/css" href="../../styles/docs.css" rel="stylesheet" />
+  <link rel="shortcut icon" type="image/png" href="../../assets/favicon.png" />
+
+  <!-- ES-Shims for older browsers -->
+  <script async src="https://ga.jspm.io/npm:es-module-shims@1.7.1/dist/es-module-shims.js"></script>
+
+  <!-- Import Three.js using an import-map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@^0.172.0/build/three.module.min.js"
+      }
+    }
+  </script>
+
+  <!-- Import the <model-viewer> component without three bundled -->
+  <script type="module" src="../../../../node_modules/@google/model-viewer/dist/model-viewer-module.js"></script>
+
+  <script defer src="https://web3dsurvey.com/collector.js"></script>
+  <script>
+    window.ga = window.ga || function () { (ga.q = ga.q || []).push(arguments) }; ga.l = +new Date;
+    ga('create', 'UA-169901325-1', { 'storage': 'none' });
+    ga('set', 'referrer', document.referrer.split('?')[0]);
+    ga('set', 'anonymizeIp', true);
+    ga('send', 'pageview');
+  </script>
+  <script async src='https://www.google-analytics.com/analytics.js'></script>
+
+  <style>
+    .controls {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      bottom: 40px;
+      left: 1rem;
+      border-radius: 0.5rem;
+      padding: 0.5rem 1rem;
+      overflow: auto;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      max-width: 300px;
+    }
+
+    .controls label {
+      margin-top: 0.5rem;
+      font-weight: bold;
+    }
+
+    .controls input[type="range"] {
+      width: 100%;
+      margin: 0.25rem 0;
+    }
+
+    .controls input[type="color"] {
+      width: 100%;
+      height: 40px;
+      margin: 0.25rem 0;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .controls select {
+      width: 100%;
+      padding: 0.5rem;
+      margin: 0.25rem 0;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    .controls button {
+      margin-top: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .controls button:hover {
+      background: #f0f0f0;
+    }
+
+    .value-display {
+      font-size: 0.9em;
+      color: #666;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="examples-page">
+    <div class="sidebar" id="sidenav"></div>
+    <div id="toggle"></div>
+
+    <div class="examples-container">
+      <div class="sample">
+        <div id="setup" class="demo"></div>
+        <div class="content">
+          <div class="wrapper">
+            <div class="heading">
+              <h2 class="demo-title">Accessing Three.js Materials</h2>
+              <p>While <code>&lt;model-viewer&gt;</code> provides a high-level Materials API for working with glTF
+                materials, you can also access the underlying <a href="https://threejs.org/" target='_blank'>Three.js</a>
+                materials directly for advanced use cases. This gives you access to the full power of Three.js material
+                system, including custom shaders, advanced material types, and properties not exposed through the glTF
+                specification.</p>
+              <p><strong>Important:</strong> Accessing Three.js internals is outside the scope of the public API. We make
+                no effort to avoid breaking changes, and these features may change without notice in future versions.</p>
+              <p>To access the Three.js scene, you need to use the internal symbol:</p>
+              <example-snippet stamp-to="setup" highlight-as="html">
+                <template>
+                  <script type="module-noexecute">
+                    import * as THREE from 'three';
+
+                    const modelViewer = document.querySelector('model-viewer');
+                    
+                    modelViewer.addEventListener('load', () => {
+                      // Access the internal Three.js scene
+                      const scene = modelViewer[
+                        Object.getOwnPropertySymbols(modelViewer)
+                          .find(s => s.description === 'scene')
+                      ];
+                      
+                      // Traverse the scene to find meshes and their materials
+                      scene.traverse((object) => {
+                        if (object.isMesh) {
+                          const material = object.material;
+                          // Now you can work with Three.js materials directly
+                          console.log('Material type:', material.type);
+                          console.log('Material:', material);
+                        }
+                      });
+                    });
+                  </script>
+                </template>
+              </example-snippet>
+              <p>You'll need to use the module version of <code>&lt;model-viewer&gt;</code> and import Three.js
+                separately using an import map, as shown in the <a href="../postprocessing/#setup">postprocessing
+                  setup</a>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sample">
+        <div id="basicMaterialAccess" class="demo"></div>
+        <div class="content">
+          <div class="wrapper">
+            <div class="heading">
+              <h2 class="demo-title">Basic Material Access</h2>
+              <p>This example demonstrates how to access Three.js materials and modify basic properties like color,
+                metalness, and roughness. The controls below directly manipulate the Three.js material properties.</p>
+            </div>
+            <example-snippet stamp-to="basicMaterialAccess" highlight-as="html">
+              <template>
+                <model-viewer id="basicMaterial" camera-controls touch-action="pan-y" ar
+                  src="../../shared-assets/models/glTF-Sample-Assets/Models/MetalRoughSpheresNoTextures/glTF-Binary/MetalRoughSpheresNoTextures.glb"
+                  alt="A 3D model demonstrating Three.js material access" scale="100 100 100">
+                </model-viewer>
+                <div class="controls">
+                  <label>Material Color:</label>
+                  <input type="color" id="materialColor" value="#ffffff">
+                  <div class="value-display" id="colorValue">#ffffff</div>
+                  
+                  <label>Metalness: <span id="metalnessValue">0.5</span></label>
+                  <input type="range" id="metalness" min="0" max="1" step="0.01" value="0.5">
+                  
+                  <label>Roughness: <span id="roughnessValue">0.5</span></label>
+                  <input type="range" id="roughness" min="0" max="1" step="0.01" value="0.5">
+                  
+                  <label>Emissive Intensity: <span id="emissiveValue">0</span></label>
+                  <input type="range" id="emissive" min="0" max="2" step="0.01" value="0">
+                </div>
+                <script type="module">
+                  import * as THREE from 'three';
+
+                  const modelViewer = document.querySelector('#basicMaterial');
+                  let materials = [];
+
+                  modelViewer.addEventListener('load', () => {
+                    const scene = modelViewer[
+                      Object.getOwnPropertySymbols(modelViewer)
+                        .find(s => s.description === 'scene')
+                    ];
+
+                    // Collect all materials
+                    scene.traverse((object) => {
+                      if (object.isMesh && object.material) {
+                        if (Array.isArray(object.material)) {
+                          materials.push(...object.material);
+                        } else {
+                          materials.push(object.material);
+                        }
+                      }
+                    });
+
+                    // Remove duplicates
+                    materials = [...new Set(materials)];
+
+                    const colorInput = document.querySelector('#materialColor');
+                    const metalnessInput = document.querySelector('#metalness');
+                    const roughnessInput = document.querySelector('#roughness');
+                    const emissiveInput = document.querySelector('#emissive');
+
+                    colorInput.addEventListener('input', (e) => {
+                      const color = new THREE.Color(e.target.value);
+                      materials.forEach(material => {
+                        if (material.isMeshStandardMaterial || material.isMeshPhysicalMaterial) {
+                          material.color.copy(color);
+                          material.needsUpdate = true;
+                        }
+                      });
+                      document.querySelector('#colorValue').textContent = e.target.value;
+                      scene.queueRender();
+                    });
+
+                    metalnessInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      materials.forEach(material => {
+                        if (material.isMeshStandardMaterial || material.isMeshPhysicalMaterial) {
+                          material.metalness = value;
+                          material.needsUpdate = true;
+                        }
+                      });
+                      document.querySelector('#metalnessValue').textContent = value.toFixed(2);
+                      scene.queueRender();
+                    });
+
+                    roughnessInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      materials.forEach(material => {
+                        if (material.isMeshStandardMaterial || material.isMeshPhysicalMaterial) {
+                          material.roughness = value;
+                          material.needsUpdate = true;
+                        }
+                      });
+                      document.querySelector('#roughnessValue').textContent = value.toFixed(2);
+                      scene.queueRender();
+                    });
+
+                    emissiveInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      materials.forEach(material => {
+                        if (material.isMeshStandardMaterial || material.isMeshPhysicalMaterial) {
+                          material.emissiveIntensity = value;
+                          material.needsUpdate = true;
+                        }
+                      });
+                      document.querySelector('#emissiveValue').textContent = value.toFixed(2);
+                      scene.queueRender();
+                    });
+                  });
+                </script>
+              </template>
+            </example-snippet>
+          </div>
+        </div>
+      </div>
+
+      <div class="sample">
+        <div id="materialTypes" class="demo"></div>
+        <div class="content">
+          <div class="wrapper">
+            <div class="heading">
+              <h2 class="demo-title">Switching Material Types</h2>
+              <p>Three.js supports various material types beyond the standard PBR materials. This example demonstrates
+                how to replace materials with different Three.js material types, such as <code>MeshPhongMaterial</code>,
+                <code>MeshToonMaterial</code>, or <code>MeshBasicMaterial</code>.</p>
+            </div>
+            <example-snippet stamp-to="materialTypes" highlight-as="html">
+              <template>
+                <model-viewer id="materialTypesViewer" camera-controls touch-action="pan-y" ar
+                  src="../../shared-assets/models/Astronaut.glb" alt="A 3D model demonstrating material type switching">
+                </model-viewer>
+                <div class="controls">
+                  <label>Material Type:</label>
+                  <select id="materialType">
+                    <option value="MeshStandardMaterial">Standard (PBR)</option>
+                    <option value="MeshPhysicalMaterial">Physical (PBR)</option>
+                    <option value="MeshPhongMaterial">Phong</option>
+                    <option value="MeshLambertMaterial">Lambert</option>
+                    <option value="MeshToonMaterial">Toon</option>
+                    <option value="MeshBasicMaterial">Basic</option>
+                  </select>
+                  <button id="applyMaterial">Apply Material</button>
+                </div>
+                <script type="module">
+                  import * as THREE from 'three';
+
+                  const modelViewer = document.querySelector('#materialTypesViewer');
+                  const originalMaterials = new Map();
+
+                  modelViewer.addEventListener('load', () => {
+                    const scene = modelViewer[
+                      Object.getOwnPropertySymbols(modelViewer)
+                        .find(s => s.description === 'scene')
+                    ];
+
+                    // Store original materials
+                    scene.traverse((object) => {
+                      if (object.isMesh && object.material) {
+                        if (!originalMaterials.has(object)) {
+                          originalMaterials.set(object, object.material);
+                        }
+                      }
+                    });
+
+                    const materialTypeSelect = document.querySelector('#materialType');
+                    const applyButton = document.querySelector('#applyMaterial');
+
+                    applyButton.addEventListener('click', () => {
+                      const materialType = materialTypeSelect.value;
+                      
+                      scene.traverse((object) => {
+                        if (object.isMesh && object.material) {
+                          const originalMaterial = originalMaterials.get(object);
+                          if (!originalMaterial) return;
+
+                          let newMaterial;
+
+                          switch (materialType) {
+                            case 'MeshPhysicalMaterial':
+                              newMaterial = new THREE.MeshPhysicalMaterial({
+                                color: originalMaterial.color,
+                                metalness: originalMaterial.metalness || 0,
+                                roughness: originalMaterial.roughness || 0.5,
+                                map: originalMaterial.map,
+                                normalMap: originalMaterial.normalMap,
+                                roughnessMap: originalMaterial.roughnessMap,
+                                metalnessMap: originalMaterial.metalnessMap,
+                              });
+                              break;
+                            case 'MeshPhongMaterial':
+                              newMaterial = new THREE.MeshPhongMaterial({
+                                color: originalMaterial.color,
+                                map: originalMaterial.map,
+                                shininess: 30,
+                              });
+                              break;
+                            case 'MeshLambertMaterial':
+                              newMaterial = new THREE.MeshLambertMaterial({
+                                color: originalMaterial.color,
+                                map: originalMaterial.map,
+                              });
+                              break;
+                            case 'MeshToonMaterial':
+                              newMaterial = new THREE.MeshToonMaterial({
+                                color: originalMaterial.color,
+                                map: originalMaterial.map,
+                              });
+                              break;
+                            case 'MeshBasicMaterial':
+                              newMaterial = new THREE.MeshBasicMaterial({
+                                color: originalMaterial.color,
+                                map: originalMaterial.map,
+                              });
+                              break;
+                            default: // MeshStandardMaterial
+                              newMaterial = new THREE.MeshStandardMaterial({
+                                color: originalMaterial.color,
+                                metalness: originalMaterial.metalness || 0,
+                                roughness: originalMaterial.roughness || 0.5,
+                                map: originalMaterial.map,
+                                normalMap: originalMaterial.normalMap,
+                                roughnessMap: originalMaterial.roughnessMap,
+                                metalnessMap: originalMaterial.metalnessMap,
+                              });
+                          }
+
+                          object.material = newMaterial;
+                        }
+                      });
+
+                      scene.queueRender();
+                    });
+                  });
+                </script>
+              </template>
+            </example-snippet>
+          </div>
+        </div>
+      </div>
+
+      <div class="sample">
+        <div id="customProperties" class="demo"></div>
+        <div class="content">
+          <div class="wrapper">
+            <div class="heading">
+              <h2 class="demo-title">Custom Material Properties</h2>
+              <p>Three.js materials support many properties not available through the glTF Materials API. This example
+                demonstrates accessing and modifying advanced properties like <code>transmission</code>,
+                <code>thickness</code>, <code>ior</code> (index of refraction), and custom uniforms for shader
+                effects.</p>
+            </div>
+            <example-snippet stamp-to="customProperties" highlight-as="html">
+              <template>
+                <model-viewer id="customPropsViewer" camera-controls touch-action="pan-y" ar
+                  src="../../shared-assets/models/Astronaut.glb" alt="A 3D model demonstrating custom material properties">
+                </model-viewer>
+                <div class="controls">
+                  <label>Transmission: <span id="transmissionValue">0</span></label>
+                  <input type="range" id="transmission" min="0" max="1" step="0.01" value="0">
+                  
+                  <label>Thickness: <span id="thicknessValue">0</span></label>
+                  <input type="range" id="thickness" min="0" max="5" step="0.1" value="0">
+                  
+                  <label>IOR (Index of Refraction): <span id="iorValue">1.5</span></label>
+                  <input type="range" id="ior" min="1" max="3" step="0.01" value="1.5">
+                  
+                  <label>Clearcoat: <span id="clearcoatValue">0</span></label>
+                  <input type="range" id="clearcoat" min="0" max="1" step="0.01" value="0">
+                  
+                  <label>Clearcoat Roughness: <span id="clearcoatRoughnessValue">0</span></label>
+                  <input type="range" id="clearcoatRoughness" min="0" max="1" step="0.01" value="0">
+                  
+                  <button id="convertToPhysical">Convert to Physical Material</button>
+                </div>
+                <script type="module">
+                  import * as THREE from 'three';
+
+                  const modelViewer = document.querySelector('#customPropsViewer');
+                  let materials = [];
+
+                  modelViewer.addEventListener('load', () => {
+                    const scene = modelViewer[
+                      Object.getOwnPropertySymbols(modelViewer)
+                        .find(s => s.description === 'scene')
+                    ];
+
+                    const convertToPhysical = () => {
+                      scene.traverse((object) => {
+                        if (object.isMesh && object.material) {
+                          const originalMaterial = object.material;
+                          
+                          if (!originalMaterial.isMeshPhysicalMaterial) {
+                            const physicalMaterial = new THREE.MeshPhysicalMaterial({
+                              color: originalMaterial.color,
+                              metalness: originalMaterial.metalness || 0,
+                              roughness: originalMaterial.roughness || 0.5,
+                              map: originalMaterial.map,
+                              normalMap: originalMaterial.normalMap,
+                              roughnessMap: originalMaterial.roughnessMap,
+                              metalnessMap: originalMaterial.metalnessMap,
+                              transmission: 0,
+                              thickness: 0,
+                              ior: 1.5,
+                              clearcoat: 0,
+                              clearcoatRoughness: 0,
+                            });
+                            
+                            object.material = physicalMaterial;
+                          }
+                        }
+                      });
+
+                      // Collect all physical materials
+                      materials = [];
+                      scene.traverse((object) => {
+                        if (object.isMesh && object.material) {
+                          if (object.material.isMeshPhysicalMaterial) {
+                            materials.push(object.material);
+                          }
+                        }
+                      });
+
+                      scene.queueRender();
+                    };
+
+                    document.querySelector('#convertToPhysical').addEventListener('click', convertToPhysical);
+
+                    const updateProperty = (property, value) => {
+                      materials.forEach(material => {
+                        if (material.isMeshPhysicalMaterial) {
+                          material[property] = value;
+                          material.needsUpdate = true;
+                        }
+                      });
+                      scene.queueRender();
+                    };
+
+                    const transmissionInput = document.querySelector('#transmission');
+                    transmissionInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      updateProperty('transmission', value);
+                      document.querySelector('#transmissionValue').textContent = value.toFixed(2);
+                    });
+
+                    const thicknessInput = document.querySelector('#thickness');
+                    thicknessInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      updateProperty('thickness', value);
+                      document.querySelector('#thicknessValue').textContent = value.toFixed(2);
+                    });
+
+                    const iorInput = document.querySelector('#ior');
+                    iorInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      updateProperty('ior', value);
+                      document.querySelector('#iorValue').textContent = value.toFixed(2);
+                    });
+
+                    const clearcoatInput = document.querySelector('#clearcoat');
+                    clearcoatInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      updateProperty('clearcoat', value);
+                      document.querySelector('#clearcoatValue').textContent = value.toFixed(2);
+                    });
+
+                    const clearcoatRoughnessInput = document.querySelector('#clearcoatRoughness');
+                    clearcoatRoughnessInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      updateProperty('clearcoatRoughness', value);
+                      document.querySelector('#clearcoatRoughnessValue').textContent = value.toFixed(2);
+                    });
+                  });
+                </script>
+              </template>
+            </example-snippet>
+          </div>
+        </div>
+      </div>
+
+      <div class="sample">
+        <div id="shaderMaterials" class="demo"></div>
+        <div class="content">
+          <div class="wrapper">
+            <div class="heading">
+              <h2 class="demo-title">Custom Shader Materials</h2>
+              <p>For ultimate control, you can create custom <code>ShaderMaterial</code> instances with your own GLSL
+                shaders. This example demonstrates creating a simple animated shader material.</p>
+            </div>
+            <example-snippet stamp-to="shaderMaterials" highlight-as="html">
+              <template>
+                <model-viewer id="shaderViewer" camera-controls touch-action="pan-y" ar
+                  src="../../shared-assets/models/Astronaut.glb" alt="A 3D model with custom shader material">
+                </model-viewer>
+                <div class="controls">
+                  <label>Animation Speed: <span id="speedValue">1.0</span></label>
+                  <input type="range" id="speed" min="0" max="5" step="0.1" value="1.0">
+                  
+                  <label>Wave Frequency: <span id="frequencyValue">5.0</span></label>
+                  <input type="range" id="frequency" min="1" max="20" step="0.5" value="5.0">
+                  
+                  <button id="applyShader">Apply Shader Material</button>
+                  <button id="resetShader">Reset to Original</button>
+                </div>
+                <script type="module">
+                  import * as THREE from 'three';
+
+                  const modelViewer = document.querySelector('#shaderViewer');
+                  const originalMaterials = new Map();
+                  let shaderMaterials = [];
+
+                  const vertexShader = `
+                    varying vec3 vPosition;
+                    varying vec3 vNormal;
+                    varying vec2 vUv;
+                    
+                    void main() {
+                      vPosition = position;
+                      vNormal = normal;
+                      vUv = uv;
+                      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                  `;
+
+                  const fragmentShader = `
+                    uniform float uTime;
+                    uniform float uSpeed;
+                    uniform float uFrequency;
+                    uniform vec3 uColor;
+                    
+                    varying vec3 vPosition;
+                    varying vec3 vNormal;
+                    varying vec2 vUv;
+                    
+                    void main() {
+                      float wave = sin(vUv.x * uFrequency + uTime * uSpeed) * 0.5 + 0.5;
+                      vec3 color = mix(uColor, uColor * 1.5, wave);
+                      gl_FragColor = vec4(color, 1.0);
+                    }
+                  `;
+
+                  modelViewer.addEventListener('load', () => {
+                    const scene = modelViewer[
+                      Object.getOwnPropertySymbols(modelViewer)
+                        .find(s => s.description === 'scene')
+                    ];
+
+                    // Store original materials
+                    scene.traverse((object) => {
+                      if (object.isMesh && object.material) {
+                        if (!originalMaterials.has(object)) {
+                          originalMaterials.set(object, object.material);
+                        }
+                      }
+                    });
+
+                    const applyShader = () => {
+                      shaderMaterials = [];
+                      
+                      scene.traverse((object) => {
+                        if (object.isMesh && object.material) {
+                          const originalMaterial = originalMaterials.get(object);
+                          if (!originalMaterial) return;
+
+                          const shaderMaterial = new THREE.ShaderMaterial({
+                            vertexShader,
+                            fragmentShader,
+                            uniforms: {
+                              uTime: { value: 0 },
+                              uSpeed: { value: 1.0 },
+                              uFrequency: { value: 5.0 },
+                              uColor: { value: new THREE.Color(0x4a90e2) },
+                            },
+                          });
+
+                          object.material = shaderMaterial;
+                          shaderMaterials.push(shaderMaterial);
+                        }
+                      });
+
+                      scene.queueRender();
+                    };
+
+                    const resetShader = () => {
+                      scene.traverse((object) => {
+                        if (object.isMesh && originalMaterials.has(object)) {
+                          object.material = originalMaterials.get(object);
+                        }
+                      });
+                      shaderMaterials = [];
+                      scene.queueRender();
+                    };
+
+                    document.querySelector('#applyShader').addEventListener('click', applyShader);
+                    document.querySelector('#resetShader').addEventListener('click', resetShader);
+
+                    const speedInput = document.querySelector('#speed');
+                    speedInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      shaderMaterials.forEach(material => {
+                        material.uniforms.uSpeed.value = value;
+                      });
+                      document.querySelector('#speedValue').textContent = value.toFixed(1);
+                      scene.queueRender();
+                    });
+
+                    const frequencyInput = document.querySelector('#frequency');
+                    frequencyInput.addEventListener('input', (e) => {
+                      const value = parseFloat(e.target.value);
+                      shaderMaterials.forEach(material => {
+                        material.uniforms.uFrequency.value = value;
+                      });
+                      document.querySelector('#frequencyValue').textContent = value.toFixed(1);
+                      scene.queueRender();
+                    });
+
+                    // Animate shader
+                    let time = 0;
+                    const animate = () => {
+                      requestAnimationFrame(animate);
+                      time += 0.016; // ~60fps
+                      shaderMaterials.forEach(material => {
+                        material.uniforms.uTime.value = time;
+                      });
+                      if (shaderMaterials.length > 0) {
+                        scene.queueRender();
+                      }
+                    };
+                    animate();
+                  });
+                </script>
+              </template>
+            </example-snippet>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <ul>
+          <li class="attribution">
+            <a href="https://poly.google.com/view/dLHpzNdygsg">Astronaut</a> by <a
+              href="https://poly.google.com/user/4aEd8rQgKu2">Poly</a>,
+            licensed under <a href="https://creativecommons.org/licenses/by/2.0/">CC-BY</a>.
+          </li>
+        </ul>
+        <div style="margin-top:24px;" class="copyright">©Copyright 2025 Google Inc. Licensed under the Apache License
+          2.0.</div>
+        <div id='footer-links'></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../../examples/built/docs-and-examples.js">
+  </script>
+  <script type="module">
+    (() => { init('examples-threejs-materials'); })();
+    (() => { initFooterLinks(); })();
+  </script>
+
+  <!-- Documentation-specific dependencies: -->
+  <script type="module" src="../built/dependencies.js">
+  </script>
+</body>
+
+</html>

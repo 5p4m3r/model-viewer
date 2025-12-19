@@ -14,6 +14,7 @@
  */
 
 import {AlphaMode, MagFilter, MinFilter, WrapMode} from '../../three-components/gltf-instance/gltf-2.0.js';
+import {Material as ThreeMaterial} from 'three';
 
 
 /**
@@ -102,6 +103,12 @@ export declare interface Material {
    * The name of the material, if any.
    */
   name: string;
+
+  /**
+   * Sets the backing Three.js material.
+   * @param material
+   */
+  setMaterial(material: ThreeMaterial): void;
 
   readonly normalTexture: TextureInfo|null;
   readonly occlusionTexture: TextureInfo|null;

@@ -78,6 +78,15 @@ export class Model implements ModelInterface {
   private[$modelOnUpdate]: () => void = () => {};
   private[$variantData] = new Map<string, VariantData>();
 
+  private handleMaterialChange = (material: Material) => {
+    for (const primitive of this[$primitivesList]) {
+      if (primitive.getActiveMaterial() === material) {
+        primitive.mesh.material =
+            material[$correlatedObjects].values().next().value as ThreeMaterial;
+      }
+    }
+  };
+
   constructor(
       correlatedSceneGraph: CorrelatedSceneGraph,
       onUpdate: () => void = () => {}) {
@@ -95,7 +104,9 @@ export class Model implements ModelInterface {
             true,
             this[$variantData],
             correlatedMaterial,
-            material.name));
+            material.name,
+            undefined,
+            this.handleMaterialChange));
       } else {
         const elementArray = gltf['materials'] || [];
         const gltfMaterialDef = elementArray[i];
@@ -119,7 +130,8 @@ export class Model implements ModelInterface {
             threeMaterialSet,
             material.name,
             new LazyLoader(
-                gltf, gltfElementMap, gltfMaterialDef, materialLoadCallback)));
+                gltf, gltfElementMap, gltfMaterialDef, materialLoadCallback),
+            this.handleMaterialChange));
       }
     }
 
@@ -282,7 +294,9 @@ export class Model implements ModelInterface {
         false,  // Cloned as inactive.
         this[$variantData],
         clonedSet,
-        newMaterialName);
+        newMaterialName,
+        undefined,
+        this.handleMaterialChange);
 
     this[$materials].push(clonedMaterial);
 

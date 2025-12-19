@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import {Color, ColorRepresentation, DoubleSide, FrontSide, MeshPhysicalMaterial, Vector2} from 'three';
+import {Color, ColorRepresentation, DoubleSide, FrontSide, Material as ThreeMaterial, MeshPhysicalMaterial, Vector2} from 'three';
 
 import {AlphaMode, RGB} from '../../three-components/gltf-instance/gltf-2.0.js';
 
@@ -59,12 +59,13 @@ export class Material extends ThreeDOMElement implements MaterialInterface {
   private[$name]?: string;
   readonly[$modelVariants]: Map<string, VariantData>;
   private[$pbrTextures] = new Map<TextureUsage, TextureInfo>();
+  private _onSetMaterial: ((material: Material) => void)|undefined;
 
   get[$backingThreeMaterial](): MeshPhysicalMaterial {
-    return (this[$correlatedObjects] as Set<MeshPhysicalMaterial>)
+    return (this[$correlatedObjects] as Set<ThreeMaterial>)
         .values()
         .next()
-        .value!;
+        .value as unknown as MeshPhysicalMaterial;
   }
 
   constructor(
@@ -72,15 +73,17 @@ export class Material extends ThreeDOMElement implements MaterialInterface {
       gltfIndex: number,
       isActive: boolean,
       modelVariants: Map<string, VariantData>,
-      correlatedMaterials: Set<MeshPhysicalMaterial>,
+      correlatedMaterials: Set<ThreeMaterial>,
       name: string|undefined,
       lazyLoadInfo: LazyLoader|undefined = undefined,
+      onSetMaterial: ((material: Material) => void)|undefined = undefined,
   ) {
     super(onUpdate, correlatedMaterials);
     this[$gltfIndex] = gltfIndex;
     this[$isActive] = isActive;
     this[$modelVariants] = modelVariants;
     this[$name] = name;
+    this._onSetMaterial = onSetMaterial;
 
     if (lazyLoadInfo == null) {
       this[$initialize]();
@@ -98,7 +101,7 @@ export class Material extends ThreeDOMElement implements MaterialInterface {
         new PBRMetallicRoughness(onUpdate, correlatedMaterials);
 
     const {normalMap, aoMap, emissiveMap} =
-        correlatedMaterials.values().next().value!;
+        correlatedMaterials.values().next().value || {} as any;
 
     this[$normalTexture] = new TextureInfo(
         onUpdate,
@@ -146,7 +149,7 @@ export class Material extends ThreeDOMElement implements MaterialInterface {
     createTextureInfo(TextureUsage.Anisotropy);
   }
 
-  async[$getLoadedMaterial](): Promise<MeshPhysicalMaterial|null> {
+  async[$getLoadedMaterial](): Promise<ThreeMaterial|null> {
     if (this[$lazyLoadGLTFInfo] != null) {
       const material = await this[$lazyLoadGLTFInfo]!.doLazyLoad();
 
@@ -155,7 +158,7 @@ export class Material extends ThreeDOMElement implements MaterialInterface {
       this[$lazyLoadGLTFInfo] = undefined;
       // Redefines the method as a noop method.
       this.ensureLoaded = async () => {};
-      return material as MeshPhysicalMaterial;
+      return material as ThreeMaterial;
     }
     return null;
   }
@@ -234,6 +237,18 @@ export class Material extends ThreeDOMElement implements MaterialInterface {
 
   get index(): number {
     return this[$gltfIndex];
+  }
+
+  setMaterial(material: ThreeMaterial): void {
+    this[$ensureMaterialIsLoaded]();
+    const correlatedMaterials = this[$correlatedObjects] as Set<ThreeMaterial>;
+    correlatedMaterials.clear();
+    correlatedMaterials.add(material);
+    this[$initialize]();
+    if (this._onSetMaterial) {
+      this._onSetMaterial(this);
+    }
+    this[$onUpdate]();
   }
 
   hasVariant(name: string): boolean {
